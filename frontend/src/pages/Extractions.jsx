@@ -285,7 +285,7 @@ export default function Extractions() {
     <>
       <PageHeader
         title="Extractions"
-        subtitle="Module Gestionnaire · historique des cartes et des clients, ventes, opérateurs, ordres de travail et audit, à l'écran ou en CSV / Excel"
+        subtitle="Module Gestionnaire · historique des cartes et des clients, ventes, opérateurs, commandes Zen Mobility et audit, à l'écran ou en CSV / Excel"
         actions={current && (
           <>
             <Button icon={FileText} onClick={() => exportFile('csv')} disabled={!!busy || !result.data?.total}>{busy === 'csv' ? 'Export…' : 'CSV'}</Button>

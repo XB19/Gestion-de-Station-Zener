@@ -83,12 +83,11 @@ const TOURS = {
   GERANT: [
     ['Votre station', 'Pistolets, cuves, équipe, mode autonome et mise en route de la station.', '/stations'],
     ['Ventes & stocks', 'Stocks, alertes et prix ; les cuves vous préviennent à 50, 40, 30 et 5 %.', '/ventes-stocks'],
-    ['Atelier', 'Ordres de travail sur les véhicules : vidange, graissage, lavage… encaissés avec les produits utilisés.', '/atelier'],
     ['Rapports', 'Les rapports sont générés automatiquement : vous les commentez.', '/rapports'],
   ],
   CHEF_POSTE: [
     ['Mon poste', 'Prise de poste, ventes à la pompe, reste à remettre en fin de poste.', '/mon-poste'],
-    ['Atelier', 'Ordres de travail sur les véhicules des clients.', '/atelier'],
+    ['Rapports', 'Rapports de poste et clôture des postes de votre équipe.', '/rapports'],
   ],
   POMPISTE: [['Mon poste', 'Prenez votre poste, enregistrez les ventes et suivez ce qu’il vous reste à remettre.', '/mon-poste']],
   AGENT_PDV: [['Points de vente', 'Vente de cartes neuves (pièce d’identité) et de produits, même hors connexion.', '/points-de-vente']],

@@ -54,11 +54,10 @@ public class DemoExtras {
         step("fournisseurs", "SELECT count(*) FROM supplier", this::suppliers);
         step("gérance libre", "SELECT count(*) FROM station_concession", this::concessions);
         step("produits des points de vente", "SELECT count(*) FROM pdv_product", this::pdvProducts);
-        step("atelier", "SELECT count(*) FROM work_order", this::workshop);
         step("délégation", "SELECT count(*) FROM validation_delegation", this::delegation);
     }
 
-    // ------------------------------------------------------------------ réunion du 17 novembre : gérance, PDV, atelier, délégation
+    // ------------------------------------------------------------------ réunion du 17 novembre : gérance, PDV, délégation
 
     /** Exploitants et contrats des stations en gérance libre (Kpalimé : contrat qui se termine bientôt). */
     private void concessions() {
@@ -137,40 +136,6 @@ public class DemoExtras {
         // ce que vend chaque point de vente : le siège a toute la gamme, le stand Agro-Plus des cartes et des lubrifiants
         db.update("UPDATE pdv SET sells = '{CARTES,LUBRIFIANTS,GAZ,ACCESSOIRES,ZEN_MOBILITY}' WHERE kind = 'PERMANENT'", Map.of());
         db.update("UPDATE pdv SET sells = '{CARTES,LUBRIFIANTS}' WHERE name = 'Stand Agro-Plus'", Map.of());
-    }
-
-    /** Quelques ordres de travail à l'atelier d'Agoè : un payé, un en cours, un terminé à encaisser. */
-    private void workshop() {
-        Long station = db.value("SELECT id FROM station WHERE code = 'ST-001'", Map.of(), Long.class);
-        Long chef = db.value("SELECT id FROM employee WHERE role_code = 'CHEF_POSTE' AND station_id = :s AND active ORDER BY id LIMIT 1",
-                Db.p("s", station), Long.class);
-        if (station == null || chef == null) {
-            return;
-        }
-        Object[][] orders = {
-                {"TG 3321 AB", "Toyota", "Corolla", "Adjoa Kodjo", "+228 90 44 12 33", 84_250, "VIDANGE,FILTRES", "PAYE", 5000, "HUILE_15W40_5L", 1},
-                {"TG 7710 BC", "Isuzu", "NPR", "Lomé Logistique", "+228 22 26 70 70", 212_400, "VIDANGE,GRAISSAGE", "EN_COURS", 8000, "HUILE_DIESEL_20L", 1},
-                {"TG 1288 AZ", "Hyundai", "Accent", "Kossi Dogbe", "+228 91 07 58 64", 56_900, "LAVAGE,DIAGNOSTIC", "TERMINE", 4000, "LIQUIDE_REFROID", 2}};
-        int n = 0;
-        for (Object[] o : orders) {
-            long vehicle = db.insert("""
-                    \sINSERT INTO vehicle (plate, brand, model, owner_name, owner_phone, odometer_km) VALUES (:p, :b, :m, :on, :op, :km)""",
-                    Db.p("p", o[0], "b", o[1], "m", o[2], "on", o[3], "op", o[4], "km", o[5]));
-            String status = (String) o[7];
-            long id = db.insert("""
-                    \sINSERT INTO work_order (ref, station_id, vehicle_id, customer_name, customer_phone, odometer_km, services, status, technician_id,
-                                            labour_amount, next_service_km, opened_by, opened_at, started_at, finished_at)
-                    VALUES ('OT-' || extract(year FROM now()) || '-' || nextval('ref_work_order_seq'), :s, :v, :cn, :cp, :km, :sv, 'OUVERT', :t,
-                            :la, :km + 5000, :t, now() - make_interval(hours => :h), now() - make_interval(hours => :h - 1),
-                            CASE WHEN :st IN ('TERMINE', 'PAYE') THEN now() - make_interval(hours => GREATEST(:h - 2, 0)) END)""",
-                    Db.p("s", station, "v", vehicle, "cn", o[3], "cp", o[4], "km", o[5], "sv", db.array("text", ((String) o[6]).split(",")),
-                            "t", chef, "la", ((Integer) o[8]).longValue(), "h", 30 - n * 10, "st", status));
-            db.update("""
-                    \sINSERT INTO work_order_line (work_order_id, product_id, quantity) SELECT :w, id, :q FROM product WHERE code = :c""",
-                    Db.p("w", id, "c", o[9], "q", o[10]));
-            db.update("UPDATE work_order SET status = :st WHERE id = :id", Db.p("id", id, "st", "PAYE".equals(status) ? "TERMINE" : status));
-            n++;
-        }
     }
 
     /** Le DAF a délégué la validation des recharges jusqu'à 2 000 000 F à une comptable pendant son absence. */

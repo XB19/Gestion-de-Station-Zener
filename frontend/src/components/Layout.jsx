@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Fuel, Store, CreditCard, Wallet, ShieldCheck, ShoppingCart, Users, Building2,
   FileBarChart, ScrollText, Settings, LogOut, Search, Bell, ChevronDown, Globe, TriangleAlert, Truck, Timer, Database, CarFront,
-  PackagePlus, SearchCheck, Wrench, Rocket, BellRing, CheckCheck,
+  PackagePlus, SearchCheck, Rocket, BellRing, CheckCheck,
 } from 'lucide-react';
 import ZenerLogo from './ZenerLogo.jsx';
 import { Avatar, IcoBox } from './ui.jsx';
@@ -42,7 +42,6 @@ const NAV = [
       { to: '/ventes-stocks', label: 'Ventes & stocks', icon: ShoppingCart,
         rights: ['STOCKS', 'VENTES_BOUTIQUE', 'TRANSACTIONS', 'PRIX', 'VENTES_POMPE'] },
       { to: '/approvisionnement', label: 'Approvisionnement', icon: PackagePlus, rights: ['APPROVISIONNEMENT', 'STOCKS', 'PRIX'] },
-      { to: '/atelier', label: 'Atelier', icon: Wrench, rights: ['ATELIER'] },
     ],
   },
   {

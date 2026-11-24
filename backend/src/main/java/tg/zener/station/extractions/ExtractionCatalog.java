@@ -32,7 +32,7 @@ public class ExtractionCatalog {
         SECTIONS.put("STOCKS", "Pistolets, cuves et stocks");
         SECTIONS.put("APPRO", "Prix et approvisionnement");
         SECTIONS.put("OPERATEURS", "Opérateurs et postes");
-        SECTIONS.put("OPERATIONS", "Ordres de travail et audit");
+        SECTIONS.put("OPERATIONS", "Commandes Zen Mobility et audit");
     }
 
     // ------------------------------------------------------------------ fragments SQL communs
@@ -936,8 +936,8 @@ public class ExtractionCatalog {
                 .filter("employee", "a.employee_id = :employeeId")
                 .filter("shift", "COALESCE(a.shift_id, sh.id) = :shiftId"));
 
-        // ============================================================== Ordres de travail et audit
-        add(Extraction.of("ordres-travail", "OPERATIONS", "Ordres de travail (Zen Mobility)",
+        // ============================================================== Commandes Zen Mobility et audit
+        add(Extraction.of("commandes-livraison", "OPERATIONS", "Commandes Zen Mobility (bons de livraison)",
                         "Commandes de carburant livrées : client, carte, produit, quantités, agent, véhicule, statut et créateur.")
                 .col("ref", "Référence", TEXT)
                 .col("created_at", "Créée le", DATETIME)

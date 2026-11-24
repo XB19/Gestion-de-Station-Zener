@@ -173,7 +173,7 @@ public class SaleService {
             String category = (String) p[2];
             if ("CARBURANT".equals(category)) {
                 stock.moveTank(stock.tankFor(s.stationId(), productId), q.negate(), "VENTE", ref, s.employeeId(), null);
-            } else if ("CARTE".equals(category) || "SERVICE".equals(category)) {
+            } else if ("CARTE".equals(category)) {
                 continue; // cartes suivies une par une ; prestations (main-d'œuvre) sans stock
             } else {
                 stock.move(s.stationId(), s.pdvId(), productId, q.negate(), "ECHANGE_GAZ".equals(s.kind()) ? "ECHANGE" : "VENTE",

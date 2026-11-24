@@ -10,4 +10,3 @@
 - **Contrôles** : soldes et recharges suspects signalés, sans blocage.
 - **Stations en gérance** : exploitant, contrat, recettes séparées.
 - **Points de vente** : promotionnels, réouvrables ; vendent cartes, lubrifiants, gaz, accessoires ou autre.
-- **Atelier** : ordres de travail sur les véhicules.

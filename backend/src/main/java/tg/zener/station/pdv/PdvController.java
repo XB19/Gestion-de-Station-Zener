@@ -435,7 +435,7 @@ public class PdvController {
     private boolean productAllowed(long pdvId, String category) {
         return db.count("""
                 \sSELECT count(*) FROM pdv WHERE id = :id AND (
-                    ('AUTRE' = ANY (sells) AND :c NOT IN ('CARBURANT', 'SERVICE', 'CARTE'))
+                    ('AUTRE' = ANY (sells) AND :c NOT IN ('CARBURANT', 'CARTE'))
                     OR (:c = 'CARTE' AND 'CARTES' = ANY (sells)) OR (:c = 'LUBRIFIANT' AND 'LUBRIFIANTS' = ANY (sells))
                     OR (:c = 'GAZ' AND 'GAZ' = ANY (sells)) OR (:c = 'ACCESSOIRE' AND 'ACCESSOIRES' = ANY (sells)))""",
                 Db.p("id", pdvId, "c", category)) > 0;

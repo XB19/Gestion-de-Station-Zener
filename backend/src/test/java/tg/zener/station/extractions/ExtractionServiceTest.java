@@ -93,7 +93,7 @@ class ExtractionServiceTest {
 
     @Test
     void nomDeFeuilleExcel() {
-        assertEquals("Ordres de travail (Zen Mobility", ExtractionService.sheetName("Ordres de travail (Zen Mobility)"));
+        assertEquals("Commandes Zen Mobility (bons de", ExtractionService.sheetName("Commandes Zen Mobility (bons de livraison)"));
         assertEquals("Ventes par station et point de ", ExtractionService.sheetName("Ventes par station et point de vente"));
         assertEquals("A B", ExtractionService.sheetName("A/B"));
     }

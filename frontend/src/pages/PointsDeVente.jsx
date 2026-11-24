@@ -25,10 +25,10 @@ const SELLS = [
   { value: 'AUTRE', label: 'Autre', hint: 'à préciser' },
 ];
 const SELL_LABEL = Object.fromEntries(SELLS.map((x) => [x.value, x.label]));
-/** Catégories de produits correspondant à chaque gamme (« Autre » : tout sauf carburant, services et cartes). */
+/** Catégories de produits correspondant à chaque gamme (« Autre » : tout sauf carburant et cartes). */
 const SELL_CATEGORIES = { CARTES: ['CARTE'], LUBRIFIANTS: ['LUBRIFIANT'], GAZ: ['GAZ'], ACCESSOIRES: ['ACCESSOIRE'] };
 const sellsText = (p) => (p.sells || ['CARTES']).map((x) => (x === 'AUTRE' && p.sellsOther ? p.sellsOther : SELL_LABEL[x] || x)).join(' · ');
-const allowedCategory = (p, category) => (p.sells || ['CARTES']).some((x) => (x === 'AUTRE' ? !['CARBURANT', 'SERVICE', 'CARTE'].includes(category)
+const allowedCategory = (p, category) => (p.sells || ['CARTES']).some((x) => (x === 'AUTRE' ? !['CARBURANT', 'CARTE'].includes(category)
   : (SELL_CATEGORIES[x] || []).includes(category)));
 
 /** Choix de ce que vend le point de vente (plusieurs gammes possibles). */
@@ -133,7 +133,7 @@ function ProductsCard({ pdv, canManage, canSell, onChanged }) {
       notify(e.message, 'error');
     }
   };
-  const choices = (all.data || []).filter((p) => p.active && !['CARBURANT', 'SERVICE'].includes(p.category) && allowedCategory(pdv, p.category));
+  const choices = (all.data || []).filter((p) => p.active && p.category !== 'CARBURANT' && allowedCategory(pdv, p.category));
   return (
     <Card className="card-pad">
       <div className="row between">
