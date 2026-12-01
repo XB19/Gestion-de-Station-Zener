@@ -244,6 +244,8 @@ public class StationController {
                         WHERE x.station_id = :id AND x.at >= date_trunc('month', now()) AND pr.category = 'CARBURANT') AS liters_month""",
                 Db.p("id", id)));
         s.put("checklist", checklist(id));
+        // application de la station (licence, connexion, synchronisation) : vue du central
+        s.put("localApp", tg.zener.station.sync.LocalStationGuard.describe(db, id));
         return s;
     }
 

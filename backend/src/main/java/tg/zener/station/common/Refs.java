@@ -8,9 +8,12 @@ import org.springframework.stereotype.Component;
 public class Refs {
 
     private final Db db;
+    /** Application station : préfixe de la station (ACH-ST001-2026-1001), pour ne pas croiser les numéros du central. */
+    private final String scope;
 
-    public Refs(Db db) {
+    public Refs(Db db, tg.zener.station.node.NodeConfig node) {
         this.db = db;
+        this.scope = node.isStation() ? node.stationCode().replace("-", "") + "-" : "";
     }
 
     private long next(String sequence) {
@@ -26,7 +29,7 @@ public class Refs {
     }
 
     public String purchase() {
-        return "ACH-" + Year.now() + "-" + next("ref_purchase_seq");
+        return "ACH-" + scope + Year.now() + "-" + next("ref_purchase_seq");
     }
 
     public String delivery() {
@@ -35,7 +38,7 @@ public class Refs {
 
     /** Réception de carburant (dépotage) : DEP-2026-1001. */
     public String reception() {
-        return "DEP-" + Year.now() + "-" + next("ref_reception_seq");
+        return "DEP-" + scope + Year.now() + "-" + next("ref_reception_seq");
     }
 
     public String pdv() {

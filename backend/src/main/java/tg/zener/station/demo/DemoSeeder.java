@@ -218,7 +218,7 @@ public class DemoSeeder {
         this.demoTanks = demoTanks;
         this.demoExtras = demoExtras;
         this.tx = new TransactionTemplate(tm);
-        this.enabled = enabled;
+        this.enabled = enabled && !tg.zener.station.node.NodeConfig.stationMode();
     }
 
     @EventListener(ApplicationReadyEvent.class)

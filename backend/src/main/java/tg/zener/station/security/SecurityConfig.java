@@ -36,6 +36,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/api/health", "/api/public/**").permitAll()
                         // PC station : authentifié par sa clé (en-têtes X-Station-Code / X-Station-Key)
                         .requestMatchers("/api/hub/**").permitAll()
+                        // applications station : authentifiées par leur licence (X-Station-Code / X-Licence-Key) ;
+                        // /api/node : mode et état de l'application, lus avant la connexion
+                        .requestMatchers("/api/sync/**", "/api/node").permitAll()
                         // photos des employés : noms de fichiers aléatoires
                         .requestMatchers("/files/**").permitAll()
                         .requestMatchers("/api/**").authenticated()

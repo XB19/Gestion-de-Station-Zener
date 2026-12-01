@@ -21,11 +21,16 @@ public class TokenFilter extends OncePerRequestFilter {
     private final JwtService jwt;
     private final UserLoader users;
     private final tg.zener.station.common.Db db;
+    private final tg.zener.station.node.NodeConfig node;
+    private final tg.zener.station.sync.StationLicences licences;
 
-    public TokenFilter(JwtService jwt, UserLoader users, tg.zener.station.common.Db db) {
+    public TokenFilter(JwtService jwt, UserLoader users, tg.zener.station.common.Db db, tg.zener.station.node.NodeConfig node,
+                       tg.zener.station.sync.StationLicences licences) {
         this.jwt = jwt;
         this.users = users;
         this.db = db;
+        this.node = node;
+        this.licences = licences;
     }
 
     @Override
@@ -53,12 +58,38 @@ public class TokenFilter extends OncePerRequestFilter {
                 }
             }
             CurrentUser user = id == null ? null : users.load(id);
-            if (user != null) {
-                var auth = new UsernamePasswordAuthenticationToken(user, null,
-                        user.rights().stream().map(SimpleGrantedAuthority::new).toList());
-                SecurityContextHolder.getContext().setAuthentication(auth);
-            }
+            authenticate(user);
+        } else if (req.getHeader("X-Act-As") != null && req.getHeader("X-Licence-Key") != null) {
+            authenticate(actAs(req));
         }
         chain.doFilter(req, res);
+    }
+
+    private static void authenticate(CurrentUser user) {
+        if (user != null) {
+            var auth = new UsernamePasswordAuthenticationToken(user, null,
+                    user.rights().stream().map(SimpleGrantedAuthority::new).toList());
+            SecurityContextHolder.getContext().setAuthentication(auth);
+        }
+    }
+
+    /**
+     * Au central : requête transmise par une application station (cartes, recharges… en ligne) au nom d'un employé
+     * de cette station, déjà authentifié par l'application. Licence valide exigée ; droits limités aux modules de la licence.
+     */
+    private CurrentUser actAs(HttpServletRequest req) {
+        if (node.isStation()) {
+            return null;
+        }
+        try {
+            java.util.Map<String, Object> l = licences.authenticate(req.getHeader("X-Station-Code"), req.getHeader("X-Licence-Key"), true);
+            CurrentUser u = users.load(Long.parseLong(req.getHeader("X-Act-As").trim()));
+            if (u == null || u.stationId() == null || u.stationId() != ((Number) l.get("stationId")).longValue()) {
+                return null;
+            }
+            return tg.zener.station.node.Modules.restrict(u, tg.zener.station.sync.StationLicences.modules(l));
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 }

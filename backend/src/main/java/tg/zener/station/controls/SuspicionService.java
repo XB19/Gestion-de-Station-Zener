@@ -35,6 +35,9 @@ public class SuspicionService {
 
     @Scheduled(fixedDelay = 900_000, initialDelay = 90_000)
     public void scan() {
+        if (tg.zener.station.node.NodeConfig.stationMode()) {
+            return; // tâche du réseau : au central seulement
+        }
         try {
             int n = run();
             if (n > 0) {

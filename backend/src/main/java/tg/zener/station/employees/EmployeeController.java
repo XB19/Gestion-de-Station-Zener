@@ -257,7 +257,12 @@ public class EmployeeController {
     public Map<String, Object> create(@Valid @RequestBody EmployeeForm f) {
         CurrentUser u = Auth.user();
         Long station = checkForm(f, u);
-        String matricule = "ZN-" + String.format("%05d", db.sum("SELECT COALESCE(max(id), 0) + 1 FROM employee", Map.of()));
+        String prefix = tg.zener.station.node.NodeConfig.stationPrefix();
+        String matricule = prefix.isEmpty()
+                ? "ZN-" + String.format("%05d", db.sum("SELECT COALESCE(max(id), 0) + 1 FROM employee", Map.of()))
+                // application station : numéros propres à la station (ST001-001…), sans croiser ceux du central
+                : prefix + String.format("%03d", db.sum("SELECT count(*) + 1 FROM employee WHERE matricule LIKE :p",
+                        Db.p("p", prefix + "%")));
         // mise en route : sans mot de passe donné, un mot de passe provisoire est créé (à changer à la première connexion)
         String email = blankLower(f.email());
         String temporary = f.password() == null && email != null ? temporaryPassword() : null;

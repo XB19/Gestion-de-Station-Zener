@@ -41,7 +41,8 @@ public class StationJobs {
         LocalDateTime now = stations.now();
         for (Map<String, Object> s : db.list("""
                 \sSELECT id, mode, mode_override_until FROM station
-                WHERE active AND auto_switch AND EXISTS (SELECT 1 FROM station_mode_window w WHERE w.station_id = station.id)""")) {
+                WHERE active AND auto_switch AND EXISTS (SELECT 1 FROM station_mode_window w WHERE w.station_id = station.id)
+                  AND NOT""" + tg.zener.station.sync.StationLicences.localStation("station.id"))) {
             long id = ((Number) s.get("id")).longValue();
             try {
                 java.time.Instant until = (java.time.Instant) s.get("modeOverrideUntil");

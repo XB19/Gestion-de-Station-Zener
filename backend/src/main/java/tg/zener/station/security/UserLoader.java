@@ -12,9 +12,13 @@ import tg.zener.station.common.Db;
 public class UserLoader {
 
     private final Db db;
+    private final tg.zener.station.node.NodeConfig node;
+    private final tg.zener.station.node.NodeState state;
 
-    public UserLoader(Db db) {
+    public UserLoader(Db db, tg.zener.station.node.NodeConfig node, tg.zener.station.node.NodeState state) {
         this.db = db;
+        this.node = node;
+        this.state = state;
     }
 
     public CurrentUser load(long employeeId) {
@@ -29,8 +33,10 @@ public class UserLoader {
                 Db.p("r", e.get("roleCode")));
         Set<String> set = new HashSet<>();
         rights.forEach(r -> set.add((String) r.get("rightCode")));
-        return new CurrentUser(employeeId, (String) e.get("name"), (String) e.get("roleCode"),
+        CurrentUser u = new CurrentUser(employeeId, (String) e.get("name"), (String) e.get("roleCode"),
                 e.get("stationId") == null ? null : ((Number) e.get("stationId")).longValue(),
                 Boolean.TRUE.equals(e.get("stationBound")), Set.copyOf(set));
+        // application station : sans les droits du réseau ni ceux des modules fermés par la licence
+        return node.isStation() ? tg.zener.station.node.Modules.restrict(u, state.modules()) : u;
     }
 }

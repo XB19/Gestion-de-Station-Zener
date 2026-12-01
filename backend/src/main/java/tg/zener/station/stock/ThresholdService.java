@@ -44,7 +44,7 @@ public class ThresholdService {
                        COALESCE(-sum(m.quantity) FILTER (WHERE m.at < now() - interval '7 days'), 0) AS prev7
                 FROM tank t LEFT JOIN stock_movement m ON m.tank_id = t.id AND m.kind IN ('VENTE', 'LIVRAISON')
                      AND m.at >= now() - interval '14 days'
-                GROUP BY t.id""")) {
+                WHERE NOT""" + tg.zener.station.sync.StationLicences.localStation("t.station_id") + " GROUP BY t.id")) {
             double last7 = ((Number) t.get("last7")).doubleValue();
             double prev7 = ((Number) t.get("prev7")).doubleValue();
             db.update("UPDATE tank SET threshold_auto = :th, trend_pct = :tr WHERE id = :id",
@@ -59,7 +59,7 @@ public class ThresholdService {
                 FROM stock_level l LEFT JOIN stock_movement m ON m.product_id = l.product_id AND m.tank_id IS NULL
                      AND (m.station_id = l.station_id OR m.pdv_id = l.pdv_id)
                      AND m.kind IN ('VENTE', 'ECHANGE') AND m.at >= now() - interval '14 days'
-                GROUP BY l.id""")) {
+                WHERE l.station_id IS NULL OR NOT""" + tg.zener.station.sync.StationLicences.localStation("l.station_id") + " GROUP BY l.id")) {
             double last7 = ((Number) l.get("last7")).doubleValue();
             double prev7 = ((Number) l.get("prev7")).doubleValue();
             db.update("UPDATE stock_level SET threshold_auto = :th, trend_pct = :tr WHERE id = :id",

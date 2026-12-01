@@ -149,6 +149,9 @@ public class PdvService {
     /** Les points de vente temporaires arrivés à leur date de fin passent « à clôturer ». */
     @Scheduled(cron = "0 5 0 * * *", zone = "${app.timezone}")
     public void expire() {
+        if (tg.zener.station.node.NodeConfig.stationMode()) {
+            return; // tâche du réseau : au central seulement
+        }
         for (Map<String, Object> p : db.list("""
                 \sUPDATE pdv SET status = 'A_CLOTURER'
                 WHERE kind <> 'PERMANENT' AND status = 'OUVERT' AND end_date < current_date RETURNING id, name""")) {

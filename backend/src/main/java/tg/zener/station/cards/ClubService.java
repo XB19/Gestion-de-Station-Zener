@@ -186,6 +186,9 @@ public class ClubService {
     @Scheduled(cron = "0 20 2 * * *", zone = "${app.timezone}")
     @Transactional
     public void nightly() {
+        if (tg.zener.station.node.NodeConfig.stationMode()) {
+            return; // tâche du réseau : au central seulement
+        }
         long threshold = settings.getLong("club.auto_renew_spend", 1_200_000);
         for (Map<String, Object> c : db.list("""
                 \sSELECT c.id, (SELECT COALESCE(sum(x.total), 0) FROM sale x WHERE x.card_id = c.id AND x.at >= now() - interval '12 months') AS spent

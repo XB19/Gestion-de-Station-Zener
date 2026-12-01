@@ -10,3 +10,4 @@ backend/target/
 uploads/
 backend/uploads/
 .env
+backend/uploads-*/

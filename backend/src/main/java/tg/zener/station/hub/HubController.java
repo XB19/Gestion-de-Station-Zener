@@ -46,9 +46,16 @@ public class HubController {
     private final SaleService sales;
     private final Tracking tracking;
     private final LiveFeed live;
+    private final tg.zener.station.node.NodeConfig node;
+    private final tg.zener.station.node.CentralClient central;
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
 
     public HubController(Db db, StationService stations, StockService stock, CardService cards, SaleService sales,
-                         Tracking tracking, LiveFeed live, TankService tanks) {
+                         Tracking tracking, LiveFeed live, TankService tanks, tg.zener.station.node.NodeConfig node,
+                         tg.zener.station.node.CentralClient central, com.fasterxml.jackson.databind.ObjectMapper json) {
+        this.node = node;
+        this.central = central;
+        this.json = json;
         this.db = db;
         this.tanks = tanks;
         this.stations = stations;
@@ -174,6 +181,16 @@ public class HubController {
         Map<String, Object> p = db.require("SELECT id, category FROM product WHERE code = :c", Db.p("c", product), "Produit inconnu");
         String mode = (String) s.get("mode");
         boolean autonomous = "AUTONOME".equals(mode);
+        if (node.isStation()) {
+            // application station : la carte est vérifiée au central, en ligne seulement
+            Map<String, Object> body = new java.util.LinkedHashMap<>();
+            body.put("cardNumber", f.cardNumber());
+            body.put("pin", f.pin());
+            body.put("productCode", product);
+            body.put("mode", mode);
+            return json.convertValue(central.post("/api/sync/card-authorize", body, java.time.Duration.ofSeconds(15)),
+                    new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+        }
         Map<String, Object> res = cards.authorize(new CardService.Charge(f.cardNumber(), null, f.pin(), autonomous, stationId, mode,
                 List.of(new CardService.Item(product, (String) p.get("category"), 0)), stations.now()));
         String profile = db.value("""

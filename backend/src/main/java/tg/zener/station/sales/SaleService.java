@@ -41,9 +41,14 @@ public class SaleService {
     private final LiveFeed live;
     private final tg.zener.station.cards.ClubService club;
     private final ZoneId zone;
+    private final tg.zener.station.node.NodeConfig node;
+    private final tg.zener.station.node.CentralClient central;
 
     public SaleService(Db db, CardService cards, StockService stock, Journal journal, LiveFeed live,
-                       @Value("${app.timezone}") String zone, @org.springframework.context.annotation.Lazy tg.zener.station.cards.ClubService club) {
+                       @Value("${app.timezone}") String zone, @org.springframework.context.annotation.Lazy tg.zener.station.cards.ClubService club,
+                       tg.zener.station.node.NodeConfig node, tg.zener.station.node.CentralClient central) {
+        this.node = node;
+        this.central = central;
         this.club = club;
         this.db = db;
         this.cards = cards;
@@ -96,7 +101,25 @@ public class SaleService {
         // profil de l'acheteur : celui du titulaire de la carte, sinon grand public
         String profile = "GRAND_PUBLIC";
         Map<String, Object> card = null;
-        if (byCard) {
+        UUID uuid = s.uuid() == null ? UUID.randomUUID() : s.uuid();
+        com.fasterxml.jackson.databind.JsonNode remote = null;
+        if (byCard && node.isStation()) {
+            // application station : les cartes sont au central, le paiement se fait en ligne (refusé hors connexion)
+            for (Line l : s.lines()) {
+                db.require("SELECT id FROM product WHERE code = :c AND active", Db.p("c", l.productCode()), "Produit inconnu : " + l.productCode());
+            }
+            Map<String, Object> body = new java.util.LinkedHashMap<>();
+            body.put("uuid", uuid);
+            body.put("cardNumber", s.cardNumber());
+            body.put("pin", s.pin());
+            body.put("requirePin", s.requirePin() || autonomous);
+            body.put("mode", mode);
+            body.put("lines", s.lines());
+            body.put("at", s.at() == null ? Instant.now() : s.at());
+            body.put("employeeId", s.employeeId());
+            remote = central.post("/api/sync/card-charge", body, java.time.Duration.ofSeconds(20));
+            profile = remote.path("profile").asText("GRAND_PUBLIC");
+        } else if (byCard) {
             card = cards.find(s.cardNumber(), null);
             profile = (String) card.get("holderProfile");
             if (profile == null) {
@@ -111,6 +134,7 @@ public class SaleService {
         List<Object[]> priced = new ArrayList<>(); // productId, code, category, quantity, unitPrice, amount, name
         List<CardService.Item> items = new ArrayList<>();
         long total = 0;
+        int index = 0;
         for (Line l : s.lines()) {
             if (l.quantity() == null || l.quantity().signum() <= 0) {
                 throw new ApiException("Quantité invalide");
@@ -119,6 +143,12 @@ public class SaleService {
                     Db.p("c", l.productCode()), "Produit inconnu : " + l.productCode());
             long productId = ((Number) p.get("id")).longValue();
             long unit = price(productId, profile);
+            if (remote != null) {
+                // prix appliqué par le central au moment du débit (prix et consigne compris)
+                unit = remote.path("lines").path(index).path("unitPrice").asLong(unit);
+                l = new Line(l.productCode(), l.quantity(), false);
+            }
+            index++;
             if (l.withDeposit() && p.get("depositAmount") != null) {
                 unit += ((Number) p.get("depositAmount")).longValue(); // bouteille neuve : gaz + consigne
             }
@@ -142,7 +172,7 @@ public class SaleService {
                 \sINSERT INTO sale (uuid, at, kind, channel, station_id, pdv_id, pump_id, mode, employee_id, employee_shift_id,
                                   payment_method, payment_ref, card_id, buyer_profile, total, synced_at)
                 VALUES (:uuid, :at, :k, :ch, :s, :pv, :pump, :mode, :e, :sh, :pm, :pr, :card, :prof, :t, :sync)""",
-                Db.p("uuid", s.uuid() == null ? UUID.randomUUID() : s.uuid(), "at", java.sql.Timestamp.from(at), "k", s.kind(),
+                Db.p("uuid", uuid, "at", java.sql.Timestamp.from(at), "k", s.kind(),
                         "ch", s.channel(), "s", s.stationId(), "pv", s.pdvId(), "pump", s.pumpId(), "mode", mode, "e", s.employeeId(),
                         "sh", shift, "pm", s.paymentMethod(), "pr", s.paymentRef(), "card", card == null ? null : card.get("id"),
                         "prof", profile, "t", total, "sync", s.synced() ? java.sql.Timestamp.from(Instant.now()) : null));

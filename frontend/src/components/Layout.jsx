@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Fuel, Store, CreditCard, Wallet, ShieldCheck, ShoppingCart, Users, Building2,
   FileBarChart, ScrollText, Settings, LogOut, Search, Bell, ChevronDown, Globe, TriangleAlert, Truck, Timer, Database, CarFront,
-  PackagePlus, SearchCheck, Rocket, BellRing, CheckCheck,
+  PackagePlus, SearchCheck, Rocket, BellRing, CheckCheck, Server, Cloud, CloudOff, ShieldAlert,
 } from 'lucide-react';
 import ZenerLogo from './ZenerLogo.jsx';
 import { Avatar, IcoBox } from './ui.jsx';
@@ -11,7 +11,8 @@ import { useSession } from '../api/session.jsx';
 import { useLiveStatus } from '../api/live.jsx';
 import { useApi, useLiveReload } from '../api/hooks.js';
 import { api, fileUrl, qs } from '../api/client.js';
-import { ago, avatarColor, cardNumber, money } from '../lib/format.js';
+import { ago, avatarColor, cardNumber, money, num } from '../lib/format.js';
+import { isStationApp, useNode } from '../api/node.js';
 
 // Chaque entrée n'est visible qu'avec au moins un des droits indiqués (null = tout le monde)
 const NAV = [
@@ -49,6 +50,7 @@ const NAV = [
     items: [
       { to: '/employes', label: 'Employés & rôles', icon: Users, rights: ['EMPLOYES', 'CARTES_EMPLOYES'] },
       { to: '/clients', label: 'Clients & licences', icon: Building2, rights: ['CLIENTS_LICENCES'] },
+      { to: '/applications-station', label: 'Applications station', icon: Server, rights: ['CLIENTS_LICENCES'] },
     ],
   },
   {
@@ -349,12 +351,39 @@ function Topbar() {
   );
 }
 
+/** Application d'une station : connexion au central, opérations en attente, licence. */
+function StationBanner() {
+  const node = useNode();
+  if (!isStationApp(node)) return null;
+  const tone = !node.usable ? 'red' : node.online ? 'green' : 'orange';
+  const colors = { green: ['#ecfdf3', '#166534'], orange: ['#fff7ed', '#9a3412'], red: ['#fef2f2', '#991b1b'] }[tone];
+  const Icon = !node.usable ? ShieldAlert : node.online ? Cloud : CloudOff;
+  return (
+    <div className="row" style={{ gap: 10, padding: '8px 24px', background: colors[0], color: colors[1], fontSize: 13, flexWrap: 'wrap',
+      borderBottom: '1px solid var(--border)' }}>
+      <Icon size={16} />
+      <span className="strong">Application de la station · {node.stationName || node.stationCode}</span>
+      {!node.usable ? <span>{node.blockedReason}</span> : node.online ? (
+        <span>En ligne · synchronisée {node.lastSyncAt ? ago(node.lastSyncAt) : '…'}</span>
+      ) : (
+        <span>Hors connexion{node.lastContactAt && ago(node.lastContactAt).startsWith('il y a ') ? ` depuis ${ago(node.lastContactAt).slice(7)}` : ''} · ventes en espèces et mobile money
+          enregistrées sur place ; cartes, recharges et paiements par carte indisponibles</span>
+      )}
+      <span style={{ marginLeft: 'auto' }}>
+        {node.pending > 0 ? `${num(node.pending)} opération(s) à envoyer` : 'Tout est envoyé au central'}
+        {node.failed > 0 ? ` · ${num(node.failed)} refusée(s)` : ''}
+      </span>
+    </div>
+  );
+}
+
 export default function Layout() {
   return (
     <div className="app">
       <Sidebar />
       <div className="main">
         <Topbar />
+        <StationBanner />
         <main className="content">
           <Outlet />
         </main>

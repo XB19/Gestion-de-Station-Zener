@@ -31,6 +31,9 @@ public class LicenceReminderJob {
     /** Toutes les heures (et 20 s après le démarrage) : rappels de toutes les licences actives. */
     @Scheduled(fixedDelay = 3_600_000, initialDelay = 20_000)
     public void run() {
+        if (tg.zener.station.node.NodeConfig.stationMode()) {
+            return; // tâche du réseau : au central seulement
+        }
         List<Integer> days = new ArrayList<>();
         for (String d : settings.getList("licence.reminder_days")) {
             try {

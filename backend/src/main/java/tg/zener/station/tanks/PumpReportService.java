@@ -75,6 +75,8 @@ public class PumpReportService {
                 \sSELECT es.id, es.started_at, es.ended_at FROM employee_shift es
                 WHERE es.status = 'CLOS' AND es.ended_at IS NOT NULL AND es.ended_at > now() - make_interval(days => :d)
                   AND NOT EXISTS (SELECT 1 FROM pump_report r WHERE r.employee_shift_id = es.id)
+                  AND NOT""" + tg.zener.station.sync.StationLicences.localStation("es.station_id") + """
+
                 ORDER BY es.ended_at LIMIT 500""", Db.p("d", BACKFILL_DAYS))) {
             n += db.update("""
                     \sINSERT INTO pump_report (pump_id, station_id, product_id, kind, period_start, employee_shift_id, started_at, ended_at,
@@ -120,6 +122,7 @@ public class PumpReportService {
                      \sCROSS JOIN LATERAL (SELECT""" + indexAt(":a") + " AS s," + indexAt(":b") + """
                      \sAS e) idx
                     WHERE NOT EXISTS (SELECT 1 FROM pump_report r WHERE r.pump_id = p.id AND r.kind = 'JOUR' AND r.period_start = :d)
+                      AND NOT""" + tg.zener.station.sync.StationLicences.localStation("p.station_id") + """
                     ON CONFLICT DO NOTHING""",
                     Db.p("d", d, "a", d, "b", d.plusDays(1)));
         }
@@ -137,6 +140,8 @@ public class PumpReportService {
                 FROM (SELECT r.*, CAST(date_trunc('month', r.period_start) AS date) AS month FROM pump_report r WHERE r.kind = 'JOUR') j
                 WHERE j.month < CAST(date_trunc('month', current_date) AS date)
                   AND NOT EXISTS (SELECT 1 FROM pump_report m WHERE m.pump_id = j.pump_id AND m.kind = 'MOIS' AND m.period_start = j.month)
+                  AND NOT""" + tg.zener.station.sync.StationLicences.localStation("j.station_id") + """
+
                 GROUP BY j.pump_id, j.station_id, j.product_id, j.month
                 ON CONFLICT DO NOTHING""", Map.of());
     }

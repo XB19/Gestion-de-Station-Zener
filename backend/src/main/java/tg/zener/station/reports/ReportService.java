@@ -223,7 +223,8 @@ public class ReportService {
             }
             LocalTime summaryTime = settings.getTime("email.summary_time", LocalTime.of(23, 59));
             String last = settings.get("email.summary_last_day", "");
-            if (!now.toLocalTime().isBefore(summaryTime) && !now.toLocalDate().toString().equals(last)) {
+            if (!tg.zener.station.node.NodeConfig.stationMode() && !now.toLocalTime().isBefore(summaryTime)
+                    && !now.toLocalDate().toString().equals(last)) {
                 sendSummary(now.toLocalDate());
             }
         } catch (Exception e) {
@@ -238,7 +239,8 @@ public class ReportService {
                 \sSELECT s.id FROM station s
                 WHERE s.active AND COALESCE(s.opened_on, CAST(s.created_at AS date)) <= :d
                   AND CAST(s.created_at AS date) <= :d
-                  AND NOT EXISTS (SELECT 1 FROM daily_report r WHERE r.station_id = s.id AND r.day = :d)""", Db.p("d", day))) {
+                  AND NOT EXISTS (SELECT 1 FROM daily_report r WHERE r.station_id = s.id AND r.day = :d)
+                  AND NOT""" + tg.zener.station.sync.StationLicences.localStation("s.id"), Db.p("d", day))) {
             generate(((Number) s.get("id")).longValue(), day);
             n++;
         }

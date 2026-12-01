@@ -102,7 +102,7 @@ public class DemoSimulator {
         this.cardEvents = cardEvents;
         this.tanks = tanks;
         this.demoTanks = demoTanks;
-        this.enabled = enabled;
+        this.enabled = enabled && !tg.zener.station.node.NodeConfig.stationMode();
     }
 
     public void start() {
@@ -385,7 +385,7 @@ public class DemoSimulator {
         userCache.clear();
         safe("postes", this::rotateShifts);
         safe("cuves", this::refillTanks);
-        safe("jauges", () -> demoTanks.tick(settings.getList("demo.online_codes"), rnd));
+        safe("jauges", () -> demoTanks.tick(codeList("demo.online_codes"), rnd));
         safe("boutique", this::restockShops);
         safe("cartes flottes", this::topUpFleetCards);
         safe("cartes PDV", this::restockPdvCards);
@@ -635,7 +635,14 @@ public class DemoSimulator {
     }
 
     private java.sql.Array codes(String key) {
-        return db.array("text", settings.get(key, "").split(","));
+        return db.array("text", codeList(key).toArray());
+    }
+
+    /** Codes de stations d'un paramètre de démonstration, sans les stations qui ont leur application (elles vivent seules). */
+    private List<String> codeList(String key) {
+        List<String> local = db.list("SELECT s.code FROM station s WHERE" + tg.zener.station.sync.StationLicences.localStation("s.id"))
+                .stream().map(r -> (String) r.get("code")).toList();
+        return settings.getList(key).stream().filter(c -> !local.contains(c)).toList();
     }
 
     private CurrentUser user(long id) {

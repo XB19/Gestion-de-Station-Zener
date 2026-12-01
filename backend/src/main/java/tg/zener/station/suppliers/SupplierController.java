@@ -145,7 +145,7 @@ public class SupplierController {
                 Db.p("t", tank, "s", f.stationId(), "p", productId)) == 0) {
             throw new ApiException("Cette cuve ne reçoit pas ce carburant dans cette station");
         }
-        String ref = "CMD-" + Year.now() + "-" + db.sum("SELECT nextval('ref_supplier_order_seq')", Map.of());
+        String ref = "CMD-" + tg.zener.station.node.NodeConfig.stationPrefix() + Year.now() + "-" + db.sum("SELECT nextval('ref_supplier_order_seq')", Map.of());
         long amount = f.quantity().multiply(BigDecimal.valueOf(f.unitPrice())).setScale(0, RoundingMode.HALF_UP).longValue();
         long id = db.insert("""
                 \sINSERT INTO supplier_order (ref, supplier_id, station_id, product_id, tank_id, quantity, unit_price, amount, status, expected_at,

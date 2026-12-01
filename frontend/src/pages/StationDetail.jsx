@@ -484,6 +484,14 @@ export default function StationDetail() {
                   <Badge tone={s.type === 'GERANCE_LIBRE' ? 'orange' : 'blue'}>{s.type === 'GERANCE_LIBRE' ? `Gérance libre${s.concession ? ` · ${s.concession.operatorCompany || s.concession.operatorName}` : ''}` : 'Succursale Zener'}</Badge>
                   <Badge tone="gray">Mode {s.modeLabel.toLowerCase()}</Badge>
                   {s.kind === 'MOBILE' && <Badge tone="purple">Station mobile</Badge>}
+                  {s.localApp && (
+                    <Badge tone={s.localApp.status !== 'ACTIVE' ? 'red' : s.localApp.online ? 'green' : 'orange'} dot
+                      title="Cette station a son application : son exploitation se règle sur place, elle se synchronise avec le central">
+                      Application de la station · {s.localApp.status !== 'ACTIVE' ? 'licence suspendue'
+                        : s.localApp.online ? 'en ligne' : s.localApp.lastSeenAt ? `hors ligne · vue ${ago(s.localApp.lastSeenAt)}` : 'à installer'}
+                      {s.localApp.pendingUp > 0 ? ` · ${s.localApp.pendingUp} en attente` : ''}
+                    </Badge>
+                  )}
                   <span className="row muted" style={{ gap: 6, marginLeft: 6 }}><MapPin size={15} /> {s.address || s.zone} · {s.country}</span>
                 </>
               }

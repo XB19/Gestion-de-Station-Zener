@@ -41,6 +41,14 @@ spring:
 
 app:
   timezone: ${APP_TIMEZONE:Africa/Lome}
+  version: 1.1.0
+  # central (application globale du réseau) ou station (application d'une seule station, avec sa propre base,
+  # qui fonctionne hors connexion et se synchronise avec le central ; licence émise depuis le central)
+  mode: ${APP_MODE:central}
+  station:
+    code: ${STATION_CODE:}
+    licence-key: ${LICENCE_KEY:}
+    central-url: ${CENTRAL_URL:}
   jwt:
     # 32 caractères minimum ; à remplacer en production (variable JWT_SECRET)
     secret: ${JWT_SECRET:dev-secret-zener-station-manager-change-me-0123456789}

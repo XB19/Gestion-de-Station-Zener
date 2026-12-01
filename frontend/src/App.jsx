@@ -25,6 +25,7 @@ import Flottes from './pages/Flottes.jsx';
 import Approvisionnement from './pages/Approvisionnement.jsx';
 import Controles from './pages/Controles.jsx';
 import MiseEnRoute from './pages/MiseEnRoute.jsx';
+import AppsStation from './pages/AppsStation.jsx';
 
 // HashRouter : fonctionne aussi en file:// dans Electron
 export default function App() {
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="/flottes" element={<Flottes />} />
           <Route path="/approvisionnement" element={<Approvisionnement />} />
           <Route path="/controles" element={<Controles />} />
+          <Route path="/applications-station" element={<AppsStation />} />
           <Route path="/mise-en-route" element={<MiseEnRoute />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

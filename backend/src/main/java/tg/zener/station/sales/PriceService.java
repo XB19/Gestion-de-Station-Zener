@@ -76,6 +76,9 @@ public class PriceService {
     @Scheduled(fixedDelay = 60_000, initialDelay = 20_000)
     @Transactional
     public void applyPlanned() {
+        if (tg.zener.station.node.NodeConfig.stationMode()) {
+            return; // tâche du réseau : au central seulement
+        }
         for (Map<String, Object> c : db.list("""
                 \sSELECT pc.id, pc.product_id, pc.profile, pc.new_price, pc.created_by, pc.note, p.name, p.card_type_code
                 FROM price_change pc JOIN product p ON p.id = pc.product_id
