@@ -304,6 +304,84 @@ public class CardService {
         return Math.max(0, limits.stream().mapToLong(Long::longValue).min().orElse(0));
     }
 
+    /**
+     * Paiement depuis une application partenaire (ZenFamili : achat, commande, paiement par QR) : statut, expiration,
+     * PIN, jours et horaires, plafonds en montant et solde (pas de contrôle de produit : les articles ne sont pas des
+     * produits de station). Idempotent par l'uuid de l'opération (card_movement.sale_uuid).
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public Map<String, Object> chargeExternal(String number, String pin, long amount, String detail, java.util.UUID uuid) {
+        Map<String, Object> done = db.one("""
+                \sSELECT cm.card_id, -cm.amount AS amount, cm.balance_after FROM card_movement cm WHERE cm.sale_uuid = :u""",
+                Db.p("u", uuid));
+        if (done != null) {
+            done.put("duplicate", true);
+            return done;
+        }
+        if (amount <= 0) {
+            throw new ApiException("Montant invalide");
+        }
+        Map<String, Object> card = find(number, null);
+        long id = ((Number) card.get("id")).longValue();
+        Charge ch = new Charge(null, id, pin, true, null, null, List.of(), LocalDateTime.now());
+        check(card, ch, false);
+        Long perTx = num(card.get("perTxLimit"));
+        if (perTx != null && amount > perTx) {
+            refuse(card, ch, "PLAFOND_TRANSACTION", "Plafond par transaction dépassé");
+        }
+        Map<String, Object> u = usage(id);
+        Long daily = num(card.get("dailyLimit"));
+        if (daily != null && num(u.get("spentToday")) + amount > daily) {
+            refuse(card, ch, "PLAFOND_JOURNALIER", "Plafond journalier atteint");
+        }
+        Long monthly = num(card.get("monthlyLimit"));
+        if (monthly != null && num(u.get("spentMonth")) + amount > monthly) {
+            refuse(card, ch, "PLAFOND_MENSUEL", "Plafond mensuel atteint");
+        }
+        Long balance = db.value("""
+                \sUPDATE card SET balance = balance - :t WHERE id = :id AND balance - :t >= :floor RETURNING balance""",
+                Db.p("id", id, "t", amount, "floor", floor(card)), Long.class);
+        if (balance == null) {
+            refuse(card, ch, "SOLDE_INSUFFISANT", "Solde insuffisant");
+        }
+        db.update("""
+                \sINSERT INTO card_movement (card_id, kind, amount, balance_after, detail, sale_uuid)
+                VALUES (:c, 'VENTE', :a, :b, :d, :u)""", Db.p("c", id, "a", -amount, "b", balance, "d", detail, "u", uuid));
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("cardId", id);
+        r.put("amount", amount);
+        r.put("balanceAfter", balance);
+        return r;
+    }
+
+    /** Remboursement d'un paiement partenaire (commande refusée ou annulée) ; idempotent par l'uuid du remboursement. */
+    @org.springframework.transaction.annotation.Transactional
+    public Map<String, Object> refundExternal(String number, java.util.UUID original, java.util.UUID uuid, String reason) {
+        Map<String, Object> done = db.one("SELECT card_id, amount, balance_after FROM card_movement WHERE sale_uuid = :u", Db.p("u", uuid));
+        if (done != null) {
+            done.put("duplicate", true);
+            return done;
+        }
+        Map<String, Object> orig = db.require("""
+                \sSELECT cm.card_id, -cm.amount AS amount, c.number FROM card_movement cm JOIN card c ON c.id = cm.card_id
+                WHERE cm.sale_uuid = :o AND cm.kind = 'VENTE'""", Db.p("o", original), "Paiement d'origine introuvable");
+        if (!orig.get("number").equals(normalize(number))) {
+            throw new ApiException("Le paiement d'origine n'a pas été fait avec cette carte");
+        }
+        long amount = ((Number) orig.get("amount")).longValue();
+        Long balance = db.value("UPDATE card SET balance = balance + :a WHERE id = :id RETURNING balance",
+                Db.p("id", orig.get("cardId"), "a", amount), Long.class);
+        db.update("""
+                \sINSERT INTO card_movement (card_id, kind, amount, balance_after, detail, sale_uuid)
+                VALUES (:c, 'AJUSTEMENT', :a, :b, :d, :u)""",
+                Db.p("c", orig.get("cardId"), "a", amount, "b", balance, "d", "Remboursement" + (reason == null ? "" : " · " + reason), "u", uuid));
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("cardId", orig.get("cardId"));
+        r.put("amount", amount);
+        r.put("balanceAfter", balance);
+        return r;
+    }
+
     private void refuse(Map<String, Object> card, Charge ch, String code, String message) {
         refusals.record(((Number) card.get("id")).longValue(), (String) card.get("number"), ch.stationId(),
                 ch.items().isEmpty() ? null : ch.total(), code, message);

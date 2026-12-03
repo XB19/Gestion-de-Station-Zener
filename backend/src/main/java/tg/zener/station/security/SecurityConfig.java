@@ -39,6 +39,8 @@ public class SecurityConfig {
                         // applications station : authentifiées par leur licence (X-Station-Code / X-Licence-Key) ;
                         // /api/node : mode et état de l'application, lus avant la connexion
                         .requestMatchers("/api/sync/**", "/api/node").permitAll()
+                        // ZenFamili (serveur à serveur) : authentifiée par la clé X-Partner-Key
+                        .requestMatchers("/api/partner/**").permitAll()
                         // photos des employés : noms de fichiers aléatoires
                         .requestMatchers("/files/**").permitAll()
                         .requestMatchers("/api/**").authenticated()

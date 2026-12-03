@@ -53,6 +53,9 @@ app:
     # 32 caractères minimum ; à remplacer en production (variable JWT_SECRET)
     secret: ${JWT_SECRET:dev-secret-zener-station-manager-change-me-0123456789}
     ttl-hours: ${JWT_TTL_HOURS:12}
+  # API partenaire pour ZenFamili (serveur à serveur) ; vide = désactivée
+  partner:
+    key: ${PARTNER_KEY:}
   cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,null}
   upload-dir: ${UPLOAD_DIR:./uploads}
   mail:
